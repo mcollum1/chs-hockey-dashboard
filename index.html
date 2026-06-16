@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHS Hockey — Coach Dashboard</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:#f0f2f5;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,sans-serif;min-height:100vh;font-size:14px}
+button,select,input{font-family:inherit;cursor:pointer}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.header{
+  background:#fff;border-bottom:1px solid #e5e9ef;
+  padding:12px 24px;display:flex;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:60;
+}
+.header-icon{font-size:22px;line-height:1}
+.header-title{font-size:17px;font-weight:800;color:#111827;letter-spacing:-.3px}
+.header-badge{
+  background:#C8102E;color:#fff;font-size:9px;font-weight:800;
+  padding:3px 9px;border-radius:20px;letter-spacing:.6px;text-transform:uppercase;
+}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.last-updated{font-size:11px;color:#9ca3af}
+.btn-ghost{
+  background:#fff;border:1px solid #e5e9ef;color:#6b7280;
+  padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;
+  transition:all .15s;
+}
+.btn-ghost:hover{border-color:#d1d5db;color:#374151}
+
+/* ── Tabs ────────────────────────────────────────────────────────────────── */
+.tabs{
+  background:#fff;border-bottom:1px solid #e5e9ef;
+  display:flex;padding:0 24px;
+  position:sticky;top:49px;z-index:50;
+}
+.tab-btn{
+  background:none;border:none;border-bottom:2px solid transparent;
+  color:#9ca3af;font-size:13px;font-weight:600;
+  padding:14px 18px;margin-bottom:-1px;
+  transition:color .15s,border-color .15s;
+  display:flex;align-items:center;gap:7px;
+}
+.tab-btn .tab-icon{font-size:15px}
+.tab-btn:hover:not(.active){color:#6b7280}
+.tab-btn.active{color:#111827;border-bottom-color:#C8102E}
+
+/* ── Content ─────────────────────────────────────────────────────────────── */
+.tab-content{display:none;padding:28px 24px;max-width:1440px;margin:0 auto}
+.tab-content.active{display:block}
+
+/* ── Stats bar ───────────────────────────────────────────────────────────── */
+.stats-row{display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap}
+.stat-card{
+  background:#fff;border:1px solid #e5e9ef;border-radius:14px;
+  padding:16px 20px;flex:1;min-width:130px;
+}
+.stat-val{font-size:30px;font-weight:800;color:#111827;line-height:1;letter-spacing:-1px}
+.stat-label{font-size:10px;color:#9ca3af;margin-top:5px;text-transform:uppercase;letter-spacing:.6px}
+.stat-val.gold{color:#d97706}
+
+/* ── Section header ──────────────────────────────────────────────────────── */
+.section-hd{display:flex;align-items:center;gap:12px;margin-bottom:16px;margin-top:8px}
+.section-hd h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#9ca3af;white-space:nowrap}
+.section-hd .line{flex:1;height:1px;background:#e5e9ef}
+
+/* ── Podium ──────────────────────────────────────────────────────────────── */
+.podium{
+  display:grid;grid-template-columns:1fr 1.15fr 1fr;
+  gap:8px;margin-bottom:10px;align-items:end;
+}
+.podium-slot{
+  background:#f8f9fb;border:1px solid #f0f2f5;border-radius:12px;
+  padding:14px 10px 12px;text-align:center;
+  transition:border-color .15s,transform .15s,box-shadow .15s;position:relative;
+}
+.podium-slot:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.podium-slot.p1{
+  border-color:#fcd34d;
+  background:linear-gradient(160deg,#fffdf5 55%,#fef9ec);
+  padding-top:20px;
+}
+.podium-slot.p2{border-color:#e5e9ef}
+.podium-slot.p3{border-color:#e5e9ef}
+.rank-badge{
+  position:absolute;top:-11px;left:50%;transform:translateX(-50%);
+  font-size:18px;line-height:1;
+}
+.avatar{
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;margin:0 auto 8px;
+}
+.avatar.p1{background:#fef3c7;color:#d97706;border:2px solid #fcd34d}
+.avatar.p2{background:#f1f5f9;color:#64748b;border:2px solid #cbd5e1}
+.avatar.p3{background:#fdf4ec;color:#b45309;border:2px solid #fbbf24}
+.avatar.def{background:#f3f4f6;color:#9ca3af;border:2px solid #e5e7eb}
+.podium-name{font-weight:700;font-size:12px;color:#111827;margin-bottom:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.podium-name.p1{font-size:13px}
+.podium-count{font-size:22px;font-weight:900;color:#111827;line-height:1;letter-spacing:-1px}
+.podium-count.p1{font-size:26px;color:#d97706}
+.podium-unit{font-size:9px;color:#9ca3af;text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+/* ── Top/Bottom grid ─────────────────────────────────────────────────────── */
+.top-bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px}
+@media(max-width:640px){.top-bottom-grid{grid-template-columns:1fr}}
+.rank-panel{background:#fff;border:1px solid #e5e9ef;border-radius:14px;padding:16px}
+.rank-panel-hd{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#9ca3af;margin-bottom:14px}
+
+/* ── Rank list ───────────────────────────────────────────────────────────── */
+.rank-list{display:flex;flex-direction:column;gap:6px}
+.rank-item{
+  background:#f8f9fb;border:1px solid #f0f2f5;border-radius:9px;
+  padding:9px 12px;display:flex;align-items:center;gap:10px;
+  transition:border-color .15s,box-shadow .15s;
+}
+.rank-item:hover{border-color:#e5e9ef;box-shadow:0 2px 6px rgba(0,0,0,.04)}
+.rank-num{font-size:11px;font-weight:700;color:#9ca3af;width:20px;text-align:right;flex-shrink:0}
+.rank-av{
+  width:28px;height:28px;border-radius:50%;
+  background:#f3f4f6;border:1px solid #e5e7eb;
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;color:#6b7280;flex-shrink:0;
+}
+.rank-name{font-weight:600;color:#374151;flex:1;font-size:12px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-bar-wrap{width:44px;height:3px;background:#f3f4f6;border-radius:2px;flex-shrink:0}
+.rank-bar{height:100%;border-radius:2px;background:#C8102E;transition:width .4s}
+.rank-count{font-size:11px;font-weight:700;color:#6b7280;min-width:52px;text-align:right;flex-shrink:0}
+.rank-item.bottom .rank-bar{background:#e5e7eb}
+.rank-item.bottom .rank-count{color:#9ca3af}
+
+/* ── Grade breakdown ─────────────────────────────────────────────────────── */
+.grade-bar{display:flex;align-items:center;margin-bottom:14px}
+.grade-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:8px}
+.grade-card{background:#fff;border:1px solid #e5e9ef;border-radius:12px;padding:14px 16px}
+.grade-card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.grade-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:#9ca3af}
+.grade-avg{font-size:18px;font-weight:800;color:#111827}
+.grade-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f3f4f6}
+.grade-row:last-child{border-bottom:none}
+.grade-pname{flex:1;font-size:12px;color:#6b7280}
+.grade-pcount{font-size:12px;font-weight:700;color:#374151}
+
+/* ── MAX Testing controls ────────────────────────────────────────────────── */
+.controls{display:flex;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.ctrl-label{font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.6px}
+.ctrl-sel{
+  background:#fff;border:1px solid #e5e9ef;color:#374151;
+  padding:8px 14px;border-radius:8px;font-size:13px;outline:none;
+  transition:border-color .15s;
+}
+.ctrl-sel:focus{border-color:#C8102E}
+.ctrl-sep{width:1px;height:20px;background:#e5e9ef}
+.ctrl-tog{
+  background:#fff;border:1px solid #e5e9ef;color:#9ca3af;
+  padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;
+  display:flex;align-items:center;gap:6px;transition:all .15s;
+}
+.ctrl-tog.on{background:#fff0f2;border-color:#fca5a5;color:#C8102E}
+.ctrl-tog:hover:not(.on){border-color:#d1d5db;color:#6b7280}
+
+/* ── Insight cards ───────────────────────────────────────────────────────── */
+.insights{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;margin-bottom:22px}
+.ins-card{background:#fff;border:1px solid #e5e9ef;border-radius:14px;padding:16px 18px}
+.ins-card.gold{border-color:#fcd34d;background:linear-gradient(135deg,#fff,#fffbeb)}
+.ins-card.blue{border-color:#bfdbfe;background:linear-gradient(135deg,#fff,#eff6ff)}
+.ins-card.green{border-color:#bbf7d0;background:linear-gradient(135deg,#fff,#f0fdf4)}
+.ins-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#9ca3af;margin-bottom:8px}
+.ins-name{font-size:15px;font-weight:800;color:#111827;margin-bottom:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ins-val{font-size:11px;color:#6b7280}
+
+/* ── Legend ──────────────────────────────────────────────────────────────── */
+.legend{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.legend-bar{height:7px;width:100px;border-radius:4px;background:linear-gradient(to right,#ef4444,#eab308,#22c55e);flex-shrink:0}
+.legend-label{font-size:10px;color:#9ca3af}
+.legend-note{margin-left:8px;font-size:10px;color:#d1d5db}
+
+/* ── Heat map table ──────────────────────────────────────────────────────── */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid #e5e9ef;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead{background:#f8f9fb}
+th{
+  padding:10px 12px;text-align:left;
+  font-size:9px;font-weight:700;color:#9ca3af;
+  text-transform:uppercase;letter-spacing:.7px;
+  white-space:nowrap;border-bottom:1px solid #e5e9ef;
+  cursor:pointer;user-select:none;transition:color .1s;
+}
+th:hover{color:#374151}
+th.sorted{color:#C8102E}
+.sort-ic{margin-left:3px;font-size:8px;opacity:.5}
+td{
+  padding:9px 12px;border-bottom:1px solid #f3f4f6;
+  vertical-align:middle;white-space:nowrap;background:#fff;
+}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{filter:brightness(.97)}
+.td-player{display:flex;align-items:center;gap:8px}
+.td-av{
+  width:26px;height:26px;border-radius:50%;
+  background:#f3f4f6;border:1px solid #e5e7eb;
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;color:#9ca3af;flex-shrink:0;
+}
+.td-pname{font-weight:600;color:#374151;font-size:12px}
+.td-score{font-weight:800;font-size:15px;line-height:1}
+.td-score-sub{font-size:8px;color:#9ca3af;margin-top:2px;text-transform:uppercase;letter-spacing:.4px}
+.td-val{font-weight:700;font-size:12px;line-height:1}
+.td-delta{font-size:10px;font-weight:600;margin-top:2px;line-height:1}
+.td-empty{color:#d1d5db;font-size:11px}
+
+/* ── Tooltip ────────────────────────────────────────────────────────────── */
+.has-tip{position:relative;cursor:help}
+.has-tip .tip-icon{color:#9ca3af;font-size:9px;font-weight:700;
+  border:1px solid #d1d5db;border-radius:50%;padding:0 3.5px;
+  margin-left:4px;display:inline-block;line-height:14px;vertical-align:middle}
+.has-tip .tip-box{
+  display:none;position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:#1f2937;color:#f9fafb;font-size:11px;font-weight:400;
+  padding:8px 11px;border-radius:8px;white-space:normal;width:220px;
+  text-transform:none;letter-spacing:0;box-shadow:0 4px 14px rgba(0,0,0,.2);
+  z-index:100;line-height:1.5;
+}
+.has-tip:hover .tip-box{display:block}
+
+/* ── Loading ─────────────────────────────────────────────────────────────── */
+.loading{display:flex;align-items:center;justify-content:center;height:220px;color:#9ca3af;font-size:13px;gap:10px}
+.spin{width:18px;height:18px;border:2px solid #e5e7eb;border-top-color:#C8102E;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<div class="header">
+  <span class="header-icon">🏒</span>
+  <span class="header-title">CHS Hockey</span>
+  <span class="header-badge">Coach</span>
+  <div class="header-right">
+    <span class="last-updated" id="last-updated"></span>
+    <button class="btn-ghost" onclick="loadData()">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- ── Tabs ───────────────────────────────────────────────────────────────── -->
+<div class="tabs">
+  <button class="tab-btn active" id="tab-lb" onclick="switchTab('lb')">
+    <span class="tab-icon">🏆</span>Leaderboard
+  </button>
+  <button class="tab-btn" id="tab-mx" onclick="switchTab('mx')">
+    <span class="tab-icon">📊</span>MAX Testing
+  </button>
+</div>
+
+<!-- ── Leaderboard ────────────────────────────────────────────────────────── -->
+<div class="tab-content active" id="content-lb">
+  <div class="loading" id="lb-loading"><div class="spin"></div>Loading…</div>
+  <div id="lb-body" style="display:none"></div>
+</div>
+
+<!-- ── MAX Testing ────────────────────────────────────────────────────────── -->
+<div class="tab-content" id="content-mx">
+  <div class="loading" id="mx-loading"><div class="spin"></div>Loading…</div>
+  <div id="mx-body" style="display:none"></div>
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────
+const SUPABASE_URL = 'https://awdvwqjqrugauksplmbl.supabase.co';
+const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF3ZHZ3cWpxcnVnYXVrc3BsbWJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2NjA5MTMsImV4cCI6MjA5MDIzNjkxM30.EOuVQV2W09igrNHIjOPD29ez-s3qZRwy8ERZktdvMoY';
+
+const EX = [
+  { key:'bench_max',    label:'Bench',        unit:'lbs',  low:false, icon:'🏋️' },
+  { key:'squat_max',    label:'Squat',        unit:'lbs',  low:false, icon:'🦵' },
+  { key:'pull_ups',     label:'Pull-ups',     unit:'reps', low:false, icon:'🔝' },
+  { key:'push_ups',     label:'Push-ups',     unit:'reps', low:false, icon:'💪' },
+  { key:'sit_ups',      label:'Sit-ups',      unit:'reps', low:false, icon:'🔥' },
+  { key:'line_touches', label:'Line Touches', unit:'reps', low:false, icon:'🏒' },
+  { key:'mile_run',     label:'Mile',         unit:'time', low:true,  icon:'🏃' },
+];
+
+const PERIODS = [
+  { key:'fall_2025',   label:"Fall '25"    },
+  { key:'spring_2026', label:"Spring '26"  },
+  { key:'july_2026',   label:"July '26"    },
+  { key:'fall_2026',   label:"Fall '26"    },
+];
+
+// Graduation year → grade label (relative to current season year 2026)
+const SEASON_YEAR = 2026;
+function gradLabel(gradYear) {
+  const diff = gradYear - SEASON_YEAR;
+  if (diff === 1) return 'Seniors';
+  if (diff === 2) return 'Juniors';
+  if (diff === 3) return 'Sophomores';
+  if (diff === 4) return 'Freshmen';
+  return `Class of ${gradYear}`;
+}
+
+// ── State ─────────────────────────────────────────────────────────────────
+let appData   = null;
+let selPeriod = 'spring_2026';
+let cmpPeriod = 'fall_2025';
+let showDelta = true;
+let sortKey   = 'rank';
+let sortDir   = 1;   // 1=best-first, -1=worst-first
+
+// ── Fetch ─────────────────────────────────────────────────────────────────
+async function loadData() {
+  setLoad(true);
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_coach_dashboard`, {
+      method: 'POST',
+      headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    appData = await r.json();
+    document.getElementById('last-updated').textContent =
+      'Updated ' + new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+    renderLB();
+    renderMX();
+    setLoad(false);
+  } catch(e) {
+    console.error(e);
+    setLoad(false, e.message);
+  }
+}
+
+function setLoad(loading, err) {
+  ['lb','mx'].forEach(t => {
+    const lo = document.getElementById(`${t}-loading`);
+    const bo = document.getElementById(`${t}-body`);
+    if (loading) {
+      lo.style.display = 'flex';
+      lo.innerHTML = '<div class="spin"></div>Loading…';
+      bo.style.display = 'none';
+    } else if (err) {
+      lo.innerHTML = `<span style="color:#ef4444">⚠ Failed to load — ${err}</span>`;
+    } else {
+      lo.style.display = 'none';
+      bo.style.display = 'block';
+    }
+  });
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────
+function toNum(v) {
+  if (!v) return null;
+  const t = v.match(/^(\d+):(\d{2})$/);
+  if (t) return parseInt(t[1]) * 60 + parseInt(t[2]);
+  const n = v.match(/^([\d.]+)/);
+  return n ? parseFloat(n[1]) : null;
+}
+
+function fmt(v, unit) {
+  if (!v) return null;
+  const n = toNum(v);
+  if (n === null) return null;
+  if (unit === 'time') return v;
+  if (unit === 'sec')  return n + 's';
+  return String(n);
+}
+
+function ini(name) {
+  return name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
+}
+
+// Team stats for one exercise + period
+function tStats(exKey, period) {
+  if (!appData) return null;
+  const vals = appData.results
+    .filter(r => r.exercise === exKey && r.period === period)
+    .map(r => ({ uid: r.user_id, v: toNum(r.result_value) }))
+    .filter(x => x.v !== null);
+  if (!vals.length) return null;
+  const ns = vals.map(x => x.v);
+  return { min: Math.min(...ns), max: Math.max(...ns), vals };
+}
+
+// Percentile 0=worst…1=best
+function pct(val, stats, low) {
+  if (!stats || stats.max === stats.min) return 0.5;
+  const p = (val - stats.min) / (stats.max - stats.min);
+  return low ? 1 - p : p;
+}
+
+// Percentile → color (red → yellow → green)
+function col(p, alpha) {
+  let r, g, b;
+  if (p < 0.5) {
+    const t = p * 2;
+    r = Math.round(239 + (234 - 239) * t);
+    g = Math.round(68  + (179 - 68)  * t);
+    b = Math.round(68  + (8   - 68)  * t);
+  } else {
+    const t = (p - 0.5) * 2;
+    r = Math.round(234 + (34  - 234) * t);
+    g = Math.round(179 + (197 - 179) * t);
+    b = Math.round(8   + (94  - 8)   * t);
+  }
+  return alpha !== undefined ? `rgba(${r},${g},${b},${alpha})` : `rgb(${r},${g},${b})`;
+}
+
+// Composite Fit Score 0–100 for a player + period.
+// Requires at least MIN_EVENTS exercises with recorded data to show a score —
+// otherwise returns null (shown as "—"). This prevents players who only
+// completed 1–2 events from getting misleadingly high or low composite scores.
+const MIN_EVENTS = 4;
+
+function fitScore(uid, period) {
+  if (!appData) return null;
+  const ps = [];
+  for (const ex of EX) {
+    const r = appData.results.find(x => x.user_id===uid && x.period===period && x.exercise===ex.key);
+    if (!r) continue;
+    const v = toNum(r.result_value);
+    if (v === null) continue;
+    const s = tStats(ex.key, period);
+    if (!s) continue;
+    ps.push(pct(v, s, ex.low));
+  }
+  if (ps.length < MIN_EVENTS) return null;
+  return Math.round(ps.reduce((a, b) => a + b, 0) / ps.length * 100);
+}
+
+// Coach's rank-sum method: place each player 1st, 2nd, 3rd... per event,
+// then sum those ranks — lower total = better overall (like golf scoring).
+// Same MIN_EVENTS threshold as Fit Score.
+function rankScore(uid, period) {
+  if (!appData) return null;
+  const { results } = appData;
+  let total = 0, count = 0;
+  for (const ex of EX) {
+    const allVals = results
+      .filter(r => r.period === period && r.exercise === ex.key)
+      .map(r => ({ uid: r.user_id, v: toNum(r.result_value) }))
+      .filter(x => x.v !== null);
+    if (!allVals.length) continue;
+    const mine = allVals.find(x => x.uid === uid);
+    if (!mine) continue;
+    const sorted = [...allVals].sort((a, b) => ex.low ? a.v - b.v : b.v - a.v);
+    total += sorted.findIndex(x => x.uid === uid) + 1;
+    count++;
+  }
+  if (count < MIN_EVENTS) return null;
+  return total;
+}
+
+// Most improved: normalized avg delta, earliest→latest period with data
+function improvScore(uid) {
+  if (!appData) return null;
+  const pr = appData.results.filter(r => r.user_id === uid);
+  const found = PERIODS.filter(p => pr.some(r => r.period === p.key)).map(p => p.key);
+  if (found.length < 2) return null;
+  const from = found[0], to = found[found.length - 1];
+  const deltas = [];
+  for (const ex of EX) {
+    const fv = pr.find(r => r.period===from && r.exercise===ex.key);
+    const tv = pr.find(r => r.period===to   && r.exercise===ex.key);
+    if (!fv || !tv) continue;
+    const vf = toNum(fv.result_value), vt = toNum(tv.result_value);
+    if (vf===null || vt===null) continue;
+    const allVals = appData.results.filter(r=>r.exercise===ex.key).map(r=>toNum(r.result_value)).filter(v=>v!==null);
+    const range = Math.max(...allVals) - Math.min(...allVals);
+    if (!range) continue;
+    let d = (vt - vf) / range;
+    if (ex.low) d = -d;
+    deltas.push(d);
+  }
+  if (!deltas.length) return null;
+  return { score: deltas.reduce((a,b)=>a+b,0)/deltas.length, from, to };
+}
+
+// ── Tab switch ────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  document.getElementById(`content-${tab}`).classList.add('active');
+}
+
+// ── LEADERBOARD ───────────────────────────────────────────────────────────
+function renderLB() {
+  if (!appData) return;
+  const lb = [...appData.leaderboard].sort((a,b) => b.completed_count - a.completed_count);
+  const maxC = lb[0]?.completed_count || 1;
+  const total = lb.reduce((s,p) => s + p.completed_count, 0);
+  const active = lb.filter(p => p.completed_count > 0).length;
+
+  // Stats row
+  let h = `<div class="stats-row">
+    <div class="stat-card"><div class="stat-val">${lb.length}</div><div class="stat-label">Roster</div></div>
+    <div class="stat-card"><div class="stat-val gold">${active}</div><div class="stat-label">Players active</div></div>
+    <div class="stat-card"><div class="stat-val">${total}</div><div class="stat-label">Total workouts logged</div></div>
+    <div class="stat-card"><div class="stat-val">${lb.length ? (total/lb.length).toFixed(1) : 0}</div><div class="stat-label">Avg per player</div></div>
+  </div>`;
+
+  // ── Top 5 + Bottom 5 side by side ──
+  h += `<div class="top-bottom-grid">`;
+
+  // LEFT: Top 5
+  h += `<div class="rank-panel">`;
+  h += `<div class="rank-panel-hd">🏆 Top 5 Performers</div>`;
+  const top = lb.slice(0, 5);
+
+  if (top.length) {
+    // Podium: visual order = 2nd | 1st | 3rd
+    h += `<div class="podium">`;
+    const podiumCfg = [
+      { player: top[1], cls:'p2', medal:'🥈' },
+      { player: top[0], cls:'p1', medal:'🥇' },
+      { player: top[2], cls:'p3', medal:'🥉' },
+    ];
+    for (const { player, cls, medal } of podiumCfg) {
+      if (!player) { h += `<div></div>`; continue; }
+      h += `
+        <div class="podium-slot ${cls}">
+          <span class="rank-badge">${medal}</span>
+          <div class="avatar ${cls}">${ini(player.full_name)}</div>
+          <div class="podium-name ${cls}">${player.full_name}</div>
+          <div class="podium-count ${cls}">${player.completed_count}</div>
+          <div class="podium-unit">workout${player.completed_count!==1?'s':''}</div>
+        </div>`;
+    }
+    h += `</div>`;
+  }
+
+  // 4th & 5th as list
+  const restTop = top.slice(3);
+  if (restTop.length) {
+    h += `<div class="rank-list">`;
+    restTop.forEach((p, i) => {
+      const bar = (p.completed_count / maxC * 100).toFixed(1);
+      h += `<div class="rank-item">
+        <span class="rank-num">#${i+4}</span>
+        <div class="rank-av">${ini(p.full_name)}</div>
+        <span class="rank-name">${p.full_name}</span>
+        <div class="rank-bar-wrap"><div class="rank-bar" style="width:${bar}%"></div></div>
+        <span class="rank-count">${p.completed_count}</span>
+      </div>`;
+    });
+    h += `</div>`;
+  }
+  h += `</div>`; // end left panel
+
+  // RIGHT: Bottom 5
+  h += `<div class="rank-panel">`;
+  h += `<div class="rank-panel-hd">💪 Needs a Push — Bottom 5</div>`;
+  h += `<div class="rank-list">`;
+  [...lb].reverse().slice(0, 5).forEach((p, i) => {
+    const rank = lb.length - i;
+    const bar = (p.completed_count / maxC * 100).toFixed(1);
+    h += `<div class="rank-item bottom">
+      <span class="rank-num">#${rank}</span>
+      <div class="rank-av">${ini(p.full_name)}</div>
+      <span class="rank-name">${p.full_name}</span>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${bar}%"></div></div>
+      <span class="rank-count">${p.completed_count}</span>
+    </div>`;
+  });
+  h += `</div>`; // end rank-list
+  h += `</div>`; // end right panel
+
+  h += `</div>`; // end top-bottom-grid
+
+  // ── By Grade (from graduation_year in profiles) ──
+  h += `<div class="section-hd"><h3>📚 By Grade</h3><div class="line"></div></div>`;
+
+  // Build a map: user_id → graduation_year
+  const profMap = {};
+  for (const p of appData.profiles) profMap[p.id] = p.graduation_year;
+
+  // Group leaderboard entries by graduation year
+  const byYear = {};
+  for (const entry of lb) {
+    const yr = profMap[entry.user_id];
+    if (!yr) continue;
+    (byYear[yr] = byYear[yr] || []).push(entry);
+  }
+
+  const years = Object.keys(byYear).map(Number).sort((a,b)=>a-b);
+
+  if (!years.length) {
+    h += `<div style="color:#9ca3af;font-size:13px;padding:20px 0">No grade data available.</div>`;
+  } else {
+    h += `<div class="grade-grid">`;
+    for (const yr of years) {
+      const players = [...byYear[yr]].sort((a,b)=>b.completed_count-a.completed_count);
+      const avg = (players.reduce((s,p)=>s+p.completed_count,0)/players.length).toFixed(1);
+      h += `<div class="grade-card">
+        <div class="grade-card-hd">
+          <span class="grade-tag">${gradLabel(yr)}</span>
+          <span class="grade-avg">${avg}</span>
+        </div>`;
+      for (const p of players) {
+        h += `<div class="grade-row">
+          <span class="grade-pname">${p.full_name}</span>
+          <span class="grade-pcount">${p.completed_count}</span>
+        </div>`;
+      }
+      h += `</div>`;
+    }
+    h += `</div>`;
+  }
+
+  document.getElementById('lb-body').innerHTML = h;
+}
+
+// ── MAX TESTING ───────────────────────────────────────────────────────────
+function renderMX() {
+  if (!appData) return;
+  const { profiles, results } = appData;
+
+  const selStats = {}, cmpStats = {};
+  for (const ex of EX) {
+    selStats[ex.key] = tStats(ex.key, selPeriod);
+    cmpStats[ex.key] = tStats(ex.key, cmpPeriod);
+  }
+
+  const players = profiles.map(p => ({
+    ...p,
+    fit:    fitScore(p.id, selPeriod),
+    rank:   rankScore(p.id, selPeriod),
+    improv: improvScore(p.id),
+  }));
+
+  // Pre-compute rank score range for coloring
+  const allRankVals = players.filter(p=>p.rank!==null).map(p=>p.rank);
+  const minRank = allRankVals.length ? Math.min(...allRankVals) : 0;
+  const maxRank = allRankVals.length ? Math.max(...allRankVals) : 1;
+
+  const byFit    = [...players].filter(p=>p.fit!==null).sort((a,b)=>b.fit-a.fit);
+  const byImprov = [...players].filter(p=>p.improv!==null).sort((a,b)=>b.improv.score-a.improv.score);
+
+  // ── Controls ──
+  let h = `<div class="controls">
+    <span class="ctrl-label">Period</span>
+    <select class="ctrl-sel" onchange="selPeriod=this.value;renderMX()">
+      ${PERIODS.map(p=>`<option value="${p.key}" ${selPeriod===p.key?'selected':''}>${p.label}</option>`).join('')}
+    </select>
+    <div class="ctrl-sep"></div>
+    <span class="ctrl-label">Compare vs</span>
+    <select class="ctrl-sel" onchange="cmpPeriod=this.value;renderMX()">
+      ${PERIODS.map(p=>`<option value="${p.key}" ${cmpPeriod===p.key?'selected':''}>${p.label}</option>`).join('')}
+    </select>
+    <button class="ctrl-tog ${showDelta?'on':''}" onclick="showDelta=!showDelta;renderMX()">
+      ${showDelta?'✓ ':''}Show Δ
+    </button>
+  </div>`;
+
+  // ── Insight cards ──
+  h += `<div class="insights">`;
+
+  if (byFit[0]) {
+    h += `<div class="ins-card gold">
+      <div class="ins-label">🏆 Most Fit</div>
+      <div class="ins-name">${byFit[0].full_name}</div>
+      <div class="ins-val">${byFit[0].fit}/100 composite</div>
+    </div>`;
+  }
+
+  if (byFit[1]) {
+    h += `<div class="ins-card" style="border-color:#e2e8f0;background:linear-gradient(135deg,#fff,#f8fafc)">
+      <div class="ins-label">🥈 2nd Most Fit</div>
+      <div class="ins-name">${byFit[1].full_name}</div>
+      <div class="ins-val">${byFit[1].fit}/100 composite</div>
+    </div>`;
+  }
+
+  if (byImprov[0]) {
+    const from = PERIODS.find(p=>p.key===byImprov[0].improv.from)?.label || '';
+    const to   = PERIODS.find(p=>p.key===byImprov[0].improv.to)?.label   || '';
+    const sc   = Math.round(byImprov[0].improv.score * 100);
+    h += `<div class="ins-card blue">
+      <div class="ins-label">📈 Most Improved</div>
+      <div class="ins-name">${byImprov[0].full_name}</div>
+      <div class="ins-val">${sc>0?'+':''}${sc}% · ${from}→${to}</div>
+    </div>`;
+  }
+
+  // Best per exercise (up to 3)
+  let exCount = 0;
+  for (const ex of EX) {
+    if (exCount >= 3) break;
+    const s = selStats[ex.key];
+    if (!s || !s.vals.length) continue;
+    const best = s.vals.reduce((a,b) => (ex.low ? b.v < a.v : b.v > a.v) ? b : a);
+    const prof = profiles.find(p => p.id === best.uid);
+    const rv   = results.find(r => r.user_id===best.uid && r.period===selPeriod && r.exercise===ex.key);
+    const disp = fmt(rv?.result_value, ex.unit);
+    h += `<div class="ins-card green">
+      <div class="ins-label">${ex.icon} Best ${ex.label}</div>
+      <div class="ins-name">${prof?.full_name||'?'}</div>
+      <div class="ins-val">${disp||'—'}${ex.unit==='reps'?' reps':ex.unit==='lbs'?' lbs':''}</div>
+    </div>`;
+    exCount++;
+  }
+
+  h += `</div>`;
+
+  // ── Legend ──
+  h += `<div class="legend">
+    <span class="legend-label">Worst</span>
+    <div class="legend-bar"></div>
+    <span class="legend-label">Best</span>
+    <span class="legend-note">| Cell color = rank within team for that event</span>
+  </div>`;
+
+  // ── Sort ──
+  const sorted = [...players].sort((a, b) => {
+    let pa, pb;
+    if (sortKey === 'name') {
+      return sortDir * a.full_name.localeCompare(b.full_name);
+    }
+    if (sortKey === 'rank') {
+      // Lower rank score = better; negate so sortDir=1 puts best (lowest) first
+      pa = a.rank !== null ? -a.rank : -Infinity;
+      pb = b.rank !== null ? -b.rank : -Infinity;
+    } else if (sortKey === 'fit') {
+      pa = a.fit !== null ? a.fit / 100 : -1;
+      pb = b.fit !== null ? b.fit / 100 : -1;
+    } else {
+      const ex  = EX.find(e => e.key === sortKey);
+      const s   = selStats[sortKey];
+      const ra  = results.find(r => r.user_id===a.id && r.period===selPeriod && r.exercise===sortKey);
+      const rb  = results.find(r => r.user_id===b.id && r.period===selPeriod && r.exercise===sortKey);
+      const va  = ra ? toNum(ra.result_value) : null;
+      const vb  = rb ? toNum(rb.result_value) : null;
+      pa = va!==null && s ? pct(va, s, ex?.low) : -1;
+      pb = vb!==null && s ? pct(vb, s, ex?.low) : -1;
+    }
+    return sortDir * (pb - pa);
+  });
+
+  // ── Table ──
+  const ic = (key) => sortKey===key ? (sortDir===1?'↓':'↑') : '↕';
+
+  const RANK_TIP = `Sum of place rankings across all events (1st + 2nd + 3rd…). Lower score = better — same method your coach used before. Requires ≥${MIN_EVENTS} events.`;
+  const FIT_TIP  = `Composite score (0–100) = average of each event's percentile rank within the team for the selected period. Requires at least ${MIN_EVENTS} events with recorded data — shown as "—" otherwise. Automatically includes bench, squat, and any new events as data is added.`;
+
+  h += `<div class="table-wrap"><table>
+    <thead><tr>
+      <th onclick="setSort('name')" class="${sortKey==='name'?'sorted':''}">
+        Player<span class="sort-ic">${ic('name')}</span>
+      </th>
+      <th onclick="setSort('rank')" class="${sortKey==='rank'?'sorted':''} has-tip" style="cursor:pointer">
+        Rank Score<span class="sort-ic">${ic('rank')}</span>
+        <span class="tip-icon">i</span>
+        <span class="tip-box">${RANK_TIP}</span>
+        <div style="font-size:8px;font-weight:500;color:#b0b8c4;text-transform:none;letter-spacing:0;margin-top:2px">lower = better</div>
+      </th>
+      <th onclick="setSort('fit')" class="${sortKey==='fit'?'sorted':''} has-tip" style="cursor:pointer">
+        Fit Score<span class="sort-ic">${ic('fit')}</span>
+        <span class="tip-icon">i</span>
+        <span class="tip-box">${FIT_TIP}</span>
+      </th>`;
+  for (const ex of EX) {
+    h += `<th onclick="setSort('${ex.key}')" class="${sortKey===ex.key?'sorted':''}">
+      ${ex.icon} ${ex.label}<span class="sort-ic">${ic(ex.key)}</span>
+    </th>`;
+  }
+  h += `</tr></thead><tbody>`;
+
+  for (const player of sorted) {
+    const fitP  = player.fit !== null ? player.fit / 100 : null;
+    const fitBg = fitP !== null ? col(fitP, 0.13) : 'transparent';
+    const fitTx = fitP !== null ? col(fitP, 1.0)  : '#d1d5db';
+
+    // Rank score coloring: lower = better = greener
+    const rankP  = player.rank !== null && maxRank > minRank
+      ? 1 - (player.rank - minRank) / (maxRank - minRank)
+      : null;
+    const rankBg = rankP !== null ? col(rankP, 0.13) : 'transparent';
+    const rankTx = rankP !== null ? col(rankP, 1.0)  : '#d1d5db';
+
+    h += `<tr>
+      <td>
+        <div class="td-player">
+          <div class="td-av">${ini(player.full_name)}</div>
+          <span class="td-pname">${player.full_name}</span>
+        </div>
+      </td>
+      <td style="background:${rankBg}">
+        ${player.rank !== null
+          ? `<div class="td-score" style="color:${rankTx}">${player.rank}</div>`
+          : `<span class="td-empty">—</span>`}
+      </td>
+      <td style="background:${fitBg}">
+        ${fitP!==null
+          ? `<div class="td-score" style="color:${fitTx}">${player.fit}</div>
+             <div class="td-score-sub">/ 100</div>`
+          : `<span class="td-empty">—</span>`}
+      </td>`;
+
+    for (const ex of EX) {
+      const rv  = results.find(r=>r.user_id===player.id && r.period===selPeriod  && r.exercise===ex.key);
+      const crv = showDelta ? results.find(r=>r.user_id===player.id && r.period===cmpPeriod && r.exercise===ex.key) : null;
+      const val  = rv  ? toNum(rv.result_value)  : null;
+      const cval = crv ? toNum(crv.result_value) : null;
+      const disp = rv  ? fmt(rv.result_value, ex.unit) : null;
+      const s    = selStats[ex.key];
+      const p    = val!==null && s ? pct(val, s, ex.low) : null;
+      const bg   = p!==null ? col(p, 0.13) : 'transparent';
+      const tc   = p!==null ? col(p, 1.0)  : '#374151';
+
+      let delt = '';
+      if (showDelta && val!==null && cval!==null) {
+        const diff    = val - cval;
+        const better  = ex.low ? diff < 0 : diff > 0;
+        let lbl;
+        if (ex.unit === 'time') {
+          const abs = Math.abs(Math.round(diff));
+          const mm  = Math.floor(abs/60), ss = abs%60;
+          lbl = (diff<0?'-':'+') + (mm>0 ? `${mm}:${String(ss).padStart(2,'0')}` : `${ss}s`);
+        } else {
+          const d = Number.isInteger(diff) ? diff : parseFloat(diff.toFixed(1));
+          lbl = (d>0?'+':'') + d;
+        }
+        delt = `<div class="td-delta" style="color:${better?'#16a34a':'#dc2626'}">${lbl}</div>`;
+      }
+
+      h += `<td style="background:${bg}">
+        ${disp!==null
+          ? `<div class="td-val" style="color:${tc}">${disp}</div>${delt}`
+          : `<span class="td-empty">—</span>`}
+      </td>`;
+    }
+    h += `</tr>`;
+  }
+
+  h += `</tbody></table></div>`;
+  document.getElementById('mx-body').innerHTML = h;
+}
+
+function setSort(key) {
+  if (sortKey === key) {
+    sortDir *= -1;
+  } else {
+    sortKey = key;
+    sortDir = key === 'name' ? -1 : 1;
+  }
+  renderMX();
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────
+loadData();
+</script>
+</body>
+</html>
